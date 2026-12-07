@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Are you 18+?</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#f2f3f5">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: #f2f3f5;
+    color: #1a1a1a;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    -webkit-font-smoothing: antialiased;
+  }
+  .card {
+    width: 100%;
+    max-width: 420px;
+    background: #ffffff;
+    border: 1px solid #e3e5e8;
+    border-radius: 20px;
+    padding: 44px 28px 32px;
+    text-align: center;
+    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.06);
+  }
+  .icon {
+    width: 72px; height: 72px;
+    margin: 0 auto 24px;
+    border-radius: 50%;
+    background: #e6eef3;
+    display: flex; align-items: center; justify-content: center;
+  }
+  h1 {
+    font-size: 26px;
+    font-weight: 700;
+    margin-bottom: 28px;
+  }
+  .btn {
+    display: block;
+    width: 100%;
+    border-radius: 999px;
+    padding: 18px 20px;
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+    text-decoration: none;
+    cursor: pointer;
+    transition: transform 0.12s ease, opacity 0.12s ease;
+  }
+  .btn:active { transform: scale(0.97); }
+  .yes {
+    background: #0077a8;
+    color: #ffffff;
+    border: none;
+    box-shadow: 0 6px 16px rgba(0, 119, 168, 0.25);
+  }
+  .no {
+    background: transparent;
+    color: #8a8f96;
+    border: 1px solid #e3e5e8;
+    margin-top: 14px;
+  }
+
+  /* Inside Instagram: blank page behind the popup, then "Continue in your browser" if they cancel */
+  #openScreen, .hint { display: none; }
+  .inapp, .inapp body { background: #ffffff; }
+  .inapp #ageScreen { display: none; }
+  .inapp #openScreen, .inapp .hint { display: block; opacity: 0; pointer-events: none; transition: opacity 0.3s ease; }
+  .inapp.show #openScreen, .inapp.show .hint { opacity: 1; pointer-events: auto; }
+  #openScreen {
+    max-width: 332px;
+    padding: 36px 27px 34px;
+    border-radius: 22px;
+    border-color: #f0f1f3;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+  }
+  #openScreen .icon { width: 63px; height: 63px; margin-bottom: 22px; background: #e6f4fe; }
+  #openScreen h1 { font-size: 21px; letter-spacing: -0.5px; margin-bottom: 22px; }
+  #openScreen .btn { background: #00aff0; color: #ffffff; padding: 14px 16px; font-size: 14px; letter-spacing: 0; line-height: 19px; }
+  .or { margin-top: 18px; font-size: 14.5px; line-height: 26px; color: #8a96a3; }
+  .or b { color: #0084c2; font-weight: 600; }
+  .dots {
+    display: inline-block;
+    min-width: 28px;
+    margin: 0 4px;
+    padding: 0 7px;
+    border: 1px solid #dfe3e8;
+    border-bottom-width: 2px;
+    border-radius: 7px;
+    background: #eef1f5;
+    color: #1a1a1a;
+    font-size: 11px;
+    line-height: 21px;
+    letter-spacing: 1px;
+    vertical-align: 1px;
+  }
+  .hint { position: fixed; top: 14px; right: 22px; width: 40px; text-align: center; }
+  .hint .up { display: block; margin: 0 auto 10px; animation: bounce 1.2s ease-in-out infinite; }
+  .hint .box {
+    width: 40px; height: 40px;
+    display: flex; align-items: center; justify-content: center;
+    border: 1px solid #eceef0;
+    border-radius: 10px;
+    background: #ffffff;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
+  }
+  @media (max-width: 345px) { #openScreen { padding-left: 16px; padding-right: 16px; } #openScreen h1 { font-size: 19px; } }
+  @keyframes bounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-5px); }
+  }
+</style>
+<script>
+  // Inside Instagram: ask straight away to open in the normal browser
+  var PAGE = window.location.origin + window.location.pathname;
+  var ESCAPE = null; // makes the "open outside" link for a page, when there is one
+  (function () {
+    var ua = navigator.userAgent || '';
+    var isIOS = /iPhone|iPad|iPod/i.test(ua);
+    var isThreads = /Barcelona/i.test(ua);
+    var isInstagram = /Instagram/i.test(ua);
+    var isFacebook = /FBAN|FBAV|FB_IAB/i.test(ua);
+
+    if (isIOS && (isInstagram || isThreads)) {
+      // iPhone: Instagram's own "open outside" link
+      var app = isThreads ? 'barcelona' : 'instagram';
+      ESCAPE = function (u) { return app + '://extbrowser/?url=' + encodeURIComponent(u); };
+      document.documentElement.className = 'inapp';
+      // Must be a meta refresh: Instagram ignores normal script redirects
+      document.write('<meta http-equiv="refresh" content="0;url=' + ESCAPE(PAGE) + '">');
+    } else if (/Android/i.test(ua) && (isInstagram || isThreads || isFacebook)) {
+      ESCAPE = function (u) { return 'intent://' + u.replace(/^https?:\/\//, '') + '#Intent;scheme=https;end'; };
+      document.documentElement.className = 'inapp';
+      window.addEventListener('load', function () {
+        setTimeout(function () { window.location.href = ESCAPE(PAGE); }, 50);
+      });
+    }
+
+    // If they tap Cancel or the popup doesn't come, show "Continue in your browser"
+    if (ESCAPE) {
+      setTimeout(function () { document.documentElement.className = 'inapp show'; }, 700);
+    }
+  })();
+</script>
+</head>
+<body>
+
+  <!-- Inside Instagram: shown after they tap Cancel -->
+  <div class="hint" aria-hidden="true">
+    <svg class="up" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#00aff0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V4"></path><path d="M5 11l7-7 7 7"></path></svg>
+    <div class="box">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1a1a1a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3h7v7"></path><path d="M10 14L21 3"></path><path d="M21 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5"></path></svg>
+    </div>
+  </div>
+  <div class="card" id="openScreen">
+    <div class="icon">
+      <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="#00aff0" stroke-width="2.6" stroke-linejoin="round" aria-hidden="true"><path d="M14 3h7v7"></path><path d="M10 14L21 3"></path><path d="M21 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5"></path></svg>
+    </div>
+    <h1>Continue in your browser</h1>
+    <a class="btn" id="open" href="#">OPEN IN BROWSER</a>
+    <div class="or">Or tap <span class="dots">•••</span> at the top, then<br><b>Open in external browser</b>.</div>
+  </div>
+
+  <!-- 18+ check (normal browser) -->
+  <div class="card" id="ageScreen">
+    <div class="icon">
+      <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#0077a8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="4" y="11" width="16" height="10" rx="2"></rect>
+        <path d="M8 11V7a4 4 0 0 1 8 0v4"></path>
+        <circle cx="12" cy="16" r="1"></circle>
+      </svg>
+    </div>
+    <h1>Are you 18+?</h1>
+    <a class="btn yes" id="yes" href="https://www.fanvue.com/zarabby/fv-8">YES, I'M 18+</a>
+    <button class="btn no" id="no" type="button">NO, I'M UNDER 18</button>
+  </div>
+
+<script>
+  // Zara's Fanvue tracking link
+  var DESTINATION = "https://www.fanvue.com/zarabby/fv-8";
+
+  // 18+ buttons
+  document.getElementById('yes').href = DESTINATION;
+  // The NO button does nothing on purpose: they just stay on this page
+
+  // OPEN IN BROWSER button (inside Instagram): brings the popup back
+  if (ESCAPE) document.getElementById('open').href = ESCAPE(PAGE);
+</script>
+</body>
+</html>
